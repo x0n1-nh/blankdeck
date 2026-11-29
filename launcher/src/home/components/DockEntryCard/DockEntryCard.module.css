@@ -1,0 +1,88 @@
+/* Q65B fork: translucent tiles that follow the active theme's card surface. */
+.card {
+  --app-background: var(--app-placeholder-surface);
+
+  flex-direction: column;
+}
+
+.add {
+  opacity: 0.7;
+
+  &[data-focused="true"] {
+    opacity: 1;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--control-text, #fff);
+  font-family: var(--font-ui, SamsungOne, Roboto, Arial, sans-serif);
+  pointer-events: none;
+}
+
+.customImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+.icon {
+  width: calc(var(--app-card-size) * 0.22);
+  height: calc(var(--app-card-size) * 0.22);
+}
+
+.label {
+  margin-top: calc(var(--app-card-size) * 0.04);
+  max-width: 90%;
+  overflow: hidden;
+  font-size: calc(var(--app-card-size) * 0.085);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  margin-top: calc(var(--app-card-size) * 0.015);
+  font-size: calc(var(--app-card-size) * 0.065);
+  opacity: 0.75;
+}
+
+/* Two by two: FOLDER_PREVIEW_ITEMS in FolderPreview.tsx. */
+.preview {
+  display: grid;
+  grid-template-columns: repeat(2, calc(var(--app-card-size) * 0.2));
+  grid-auto-rows: calc(var(--app-card-size) * 0.2);
+  grid-gap: calc(var(--app-card-size) * 0.03);
+}
+
+.previewItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: calc(var(--app-card-size) * 0.1);
+  font-weight: 600;
+  border-radius: calc(var(--app-card-size) * 0.03);
+  background: var(--app-placeholder-surface);
+}
+
+.previewIcon {
+  width: 70%;
+  height: 70%;
+}
+
+.previewImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

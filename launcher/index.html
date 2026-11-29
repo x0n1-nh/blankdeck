@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Q65B fork: script requests go only to the on-TV service. This does not restrict images, media or frames. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' http://127.0.0.1:* http://localhost:*" />
+    <meta name="darkreader-lock" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>BlankDeck</title>
+    <script src="js/build-info.js"></script>
+    <script src="js/launcher-diagnostics.js"></script>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="css/theme-classic.css" />
+    <link rel="stylesheet" href="css/theme-glass.css" />
+    <link rel="stylesheet" href="css/fonts.css" />
+    <link rel="stylesheet" href="css/theme-pop.css" />
+    <link rel="stylesheet" href="css/theme-frost.css" />
+    <link rel="stylesheet" href="css/theme-gloss.css" />
+    <link rel="stylesheet" href="css/theme-amethyst.css" />
+    <link rel="stylesheet" href="css/theme-mint.css" />
+    <link rel="stylesheet" href="css/theme-halo.css" />
+    <link rel="stylesheet" href="css/motion.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="js/launcher-ui.css" />
+  </head>
+  <body data-theme="classic">
+    <div id="background-root"></div>
+    <div id="home-root"></div>
+    <div id="settings-root"></div>
+
+    <div id="fireplace-root"></div>
+    <div id="input-playback-root"></div>
+
+    <div id="toast-root"></div>
+    <script src="js/launcher-ui.js"></script>
+  </body>
+</html>

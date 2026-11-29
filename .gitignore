@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+*.pyc
+*.egg-info/
+build/
+dist/
+.DS_Store
+*.wgt
+*.tpk
+*.p12
+password.txt
+device-profile.xml
+node_modules/
+test-results/
+playwright-report/

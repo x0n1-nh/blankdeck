@@ -1,0 +1,99 @@
+/* Q65B fork: open dock folder. It sits one layer below the app actions menu (1000 and 1001), which opens over it. */
+.backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 998;
+  background: var(--menu-backdrop);
+}
+
+.panel {
+  --app-card-size: 200px;
+
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 999;
+  box-sizing: border-box;
+  max-width: calc(100% - 128px);
+  max-height: calc(100% - 128px);
+  padding: 32px 40px 40px;
+  overflow: hidden;
+  color: var(--menu-text);
+  border: 1px solid var(--menu-border);
+  border-radius: 28px;
+  background: var(--menu-surface);
+  box-shadow: var(--menu-shadow);
+  outline: none;
+  transform: translate3d(-50%, -50%, 0);
+}
+
+.title {
+  margin: 0 0 24px;
+  font-size: 36px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Three rows: FOLDER_PANEL_ROWS in FolderPanel.tsx. */
+.window {
+  --folder-gap: 28px;
+
+  max-height: calc(3 * var(--app-card-size) + 2 * var(--folder-gap));
+  /* Room for the largest theme focus ring (about 23px) inside the clipped window. */
+  margin: -24px;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.grid {
+  transform: translate3d(0, calc(-1 * var(--folder-row-offset, 0) * (var(--app-card-size) + var(--folder-gap))), 0);
+  transition: transform var(--motion-duration-scroll) ease-out;
+  display: grid;
+  grid-template-columns: repeat(var(--folder-columns), var(--app-card-size));
+  grid-gap: var(--folder-gap);
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--app-card-size);
+  height: var(--app-card-size);
+  overflow: hidden;
+  border-radius: var(--home-card-radius, 10px);
+  background: var(--app-placeholder-surface);
+  transition: transform var(--motion-duration-focus) ease-out;
+
+  &[data-focused="true"] {
+    transform: var(--home-card-focus-transform, scale(1.035));
+    box-shadow: var(--home-card-focus-shadow);
+    z-index: 1;
+  }
+
+  &[data-moving="true"] {
+    transform: scale(1.06) translateY(-8px);
+    box-shadow: var(--home-card-move-shadow);
+    z-index: 1;
+  }
+}
+
+.hint {
+  position: relative;
+  margin: 28px 0 0;
+  max-width: calc(var(--folder-columns) * var(--app-card-size));
+  font-size: 26px;
+  color: var(--menu-option-text);
+}
+
+.empty {
+  margin: 0;
+  max-width: 720px;
+  font-size: 30px;
+  color: var(--menu-option-text);
+}

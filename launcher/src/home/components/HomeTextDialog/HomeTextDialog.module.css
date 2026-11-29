@@ -1,0 +1,61 @@
+/* Q65B fork: Home text box (folder rename, app search), above the folder panel (998, 999) and the app actions menu
+ * (1000, 1001). */
+.backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1002;
+  background: var(--menu-backdrop);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1003;
+  box-sizing: border-box;
+  width: 640px;
+  max-width: calc(100% - 128px);
+  padding: 32px 40px;
+  color: var(--menu-text);
+  border: 1px solid var(--menu-border);
+  border-radius: 28px;
+  background: var(--menu-surface);
+  box-shadow: var(--menu-shadow);
+  transform: translate3d(-50%, -50%, 0);
+}
+
+.title {
+  margin: 0 0 24px;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 4px;
+  font: inherit;
+  font-size: 28px;
+  color: var(--menu-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--input-underline);
+  outline: none;
+
+  &::placeholder {
+    color: var(--input-placeholder);
+  }
+
+  &:focus {
+    border-bottom-color: var(--focus);
+  }
+}
+
+.hint {
+  margin: 20px 0 0;
+  color: var(--menu-option-text);
+  font-size: 20px;
+}

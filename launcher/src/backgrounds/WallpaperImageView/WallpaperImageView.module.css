@@ -1,0 +1,17 @@
+/* Blurred edges would show the black base, so a blurred image is drawn slightly larger. */
+.image {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  &[style*="blur("] {
+    top: -48px;
+    right: -48px;
+    bottom: -48px;
+    left: -48px;
+  }
+}

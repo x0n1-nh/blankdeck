@@ -1,0 +1,49 @@
+name: Tested on my TV
+description: Report how BlankDeck behaves on your TV model
+labels: [model-report]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: TV model, size and year
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Firmware, Tizen, BlankDeck and command-line tool versions
+  - type: textarea
+    id: preflight
+    attributes:
+      label: "`blankdeck preflight --allow-untested` output"
+      description: Remove your TV's network address before posting.
+      render: shell
+  - type: dropdown
+    id: launcher-opens
+    attributes:
+      label: BlankDeck installs and opens
+      options: [Not tested, Works, Failed]
+      default: 0
+  - type: dropdown
+    id: watcher
+    attributes:
+      label: Watcher (press Home from another app)
+      options: [Not tested, Works, Failed]
+      default: 0
+  - type: dropdown
+    id: standby-startup
+    attributes:
+      label: Start-up from standby
+      options: [Not tested, Works, Failed]
+      default: 0
+  - type: dropdown
+    id: cold-boot
+    attributes:
+      label: Start-up after unplugging the TV
+      options: [Not tested, Works, Failed]
+      default: 0
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: The apps and inputs you tried, and anything that went wrong.

@@ -1,0 +1,41 @@
+.preview {
+  display: block;
+  width: 320px;
+  height: 180px;
+  border-radius: var(--control-radius, 12px);
+  object-fit: cover;
+  background: #000;
+}
+
+.status {
+  margin: 0 0 8px;
+}
+
+.import {
+  margin: 8px 0 16px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.usbFiles {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The USB result is a row inside the file grid. ControlGroup places trailing buttons by counting all children,
+   so here the same rules count only the buttons, which are the grid's only div children. */
+.usbFiles > [data-settings-control-group] > div:nth-child(n) {
+  grid-column: auto;
+}
+
+.usbFiles > [data-settings-control-group] > div:nth-of-type(3n + 1):nth-last-of-type(2) {
+  grid-column: 2;
+}
+
+.usbFiles > [data-settings-control-group] > div:nth-of-type(3n + 1):last-of-type {
+  grid-column: 3;
+}
+
+.usbFiles > [data-settings-control-group] > section.usbResult {
+  grid-column: 1 / -1;
+}

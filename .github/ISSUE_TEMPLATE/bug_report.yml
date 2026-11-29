@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a problem with the BlankDeck launcher or the blankdeck command-line tool
+labels: [bug]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: TV model, Tizen version and firmware
+      placeholder: e.g. QE55Q65B, Tizen 6.5
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: BlankDeck and command-line tool versions
+      description: The launcher shows its version in Settings > About. For the tool, run `blankdeck --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the remote buttons or commands you used, and whether this followed a restart or an update.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Say what you saw on the TV. Logs cannot confirm what is on the screen.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic report (optional)
+      description: |
+        `blankdeck logs export` creates a redacted ZIP from your computer; add `--tv TV_IP` to include TV logs.
+        Review it before sharing. Never attach certificates, tokens or backup files (they contain your web links).

@@ -1,0 +1,56 @@
+import { DEFAULT_CUSTOM_COLOUR } from "../../backgrounds/colours";
+import { DEFAULT_CUSTOM_GRADIENT } from "../../backgrounds/gradients";
+import type { SettingsDefaults } from "../../contracts/preferences";
+import { DEFAULT_DOCK_LAYOUT } from "../../shared/dock/dockLayout";
+import { DEFAULT_HOME_LAYOUT } from "../../shared/homeLayout";
+
+// Q65B fork defaults: glass dock on a horizontal rail, static gradient, no weather or network badge,
+// HDMI row limited to connected devices.
+export const DEFAULT_SETTINGS: SettingsDefaults = {
+  home: null, // null selects first-launch defaults; [] retains an empty Home.
+  theme: "glass",
+  performanceMode: false,
+  homeCardColumns: 3,
+  homeAppLayout: "scroll",
+  homeLayout: DEFAULT_HOME_LAYOUT,
+  background: "custom-gradient",
+  customColour: DEFAULT_CUSTOM_COLOUR,
+  customGradient: DEFAULT_CUSTOM_GRADIENT,
+  weatherPhoto: false,
+  speed: 1,
+  showWeather: false,
+  showTime: true,
+  showDate: true,
+  showNetwork: false,
+  tempUnit: null,
+  weatherLocation: null,
+  weatherShowLocation: false,
+  dateFormat: "short",
+  language: "auto",
+  numerals: "latn",
+  clockLayout: "classic",
+  aeroClockStyle: "vertical",
+  timeFormat: null,
+  timeZone: "tv",
+  continueWatching: false,
+  continueWatchingApps: [],
+  continueWatchingCoverArt: false,
+  showContinueWatchingHeading: true,
+  showInputsHeading: false,
+  showInputsRow: false,
+  showLiveTv: false,
+  hideDisconnectedHdmi: true,
+  hdmiKeepVisible: {},
+  inputNames: {},
+  webLinks: [],
+  hiddenApps: [],
+  customImage: null,
+  customIcons: {},
+  wallpaperBrightness: 85,
+  wallpaperBlur: 0,
+  wallpaperFit: "cover",
+  wallpaperPrevious: "",
+  dockRevision: 0,
+  ...DEFAULT_DOCK_LAYOUT,
+  folders: [],
+};

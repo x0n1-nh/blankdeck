@@ -1,0 +1,215 @@
+import { flushSync } from "preact/compat";
+import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
+
+import { useStore } from "../../shared/hooks/useStore";
+import { useTranslation } from "../../shared/i18n/useTranslation";
+import type { Direction } from "../../shared/navigation/createNavigation";
+import { categories, enterSection } from "../layout/categories";
+import type { SettingsInventorySnapshot } from "../types";
+
+import { useSettingsEnvironment } from "./useSettingsEnvironment";
+
+interface Layout extends SettingsInventorySnapshot {
+  animated: boolean;
+  continueEnabled: boolean;
+  dateEnabled: boolean;
+  folders: readonly unknown[];
+  hdmiExceptionsEnabled: boolean;
+  hiddenApps: readonly string[];
+  homeLayout: string;
+  locationLabel?: string;
+  timeEnabled: boolean;
+  weatherEnabled: boolean;
+}
+const SPACE_KEY = 32;
+const SIDEBAR_EDGE_TOLERANCE_PX = 64;
+const FIELD_CONTROLS_SELECTOR = "[data-settings-field-controls], [data-settings-field-details]";
+
+export const useSettingsNavigation = (
+  active: boolean,
+  {
+    apps,
+    folders,
+    hiddenApps,
+    inputs,
+    continueSources,
+    continueMessage,
+    continueEnabled,
+    animated,
+    locationLabel,
+    weatherEnabled,
+    timeEnabled,
+    dateEnabled,
+    hdmiExceptionsEnabled,
+    homeLayout,
+  }: Layout,
+) => {
+  const { language } = useTranslation();
+  const { navigation, bridge, services, settings, root, drawer, categoryMenu, categoryContent, categoryScroll, panes } =
+    useSettingsEnvironment();
+  const directions = useMemo<Partial<Record<number, Direction>>>(() => {
+    const { KEY } = services.config;
+    return { [KEY.LEFT]: "left", [KEY.RIGHT]: "right", [KEY.UP]: "up", [KEY.DOWN]: "down" };
+  }, [services.config]);
+  const category = useStore(drawer);
+  const scopeRevision = useStore(bridge.inputScope);
+  const previousDrawer = useRef<typeof category>();
+  useLayoutEffect(() => {
+    if (active && !previousDrawer.current && category.expanded) {
+      drawer.set({ ...category, expanded: false });
+    }
+    navigation.invalidate();
+    const drawerScope = category.expanded ? categoryContent.current : categoryMenu.current;
+    navigation.setScope?.(drawerScope);
+    if (previousDrawer.current !== category) {
+      if (categoryScroll.current) {
+        categoryScroll.current.scrollTop = 0;
+      }
+      const key = category.expanded
+        ? navigation.firstKey(panes.get(category.category)) || "settings-close"
+        : "section:" + category.category;
+      navigation.reset(key);
+    }
+    previousDrawer.current = active ? category : undefined;
+    if (active) {
+      if (bridge.inputScope.getPath().length === 1) {
+        navigation.focus();
+      }
+    } else {
+      navigation.clear();
+    }
+  }, [
+    active,
+    apps,
+    folders,
+    hiddenApps,
+    inputs,
+    continueSources,
+    continueMessage,
+    continueEnabled,
+    animated,
+    locationLabel,
+    weatherEnabled,
+    timeEnabled,
+    dateEnabled,
+    hdmiExceptionsEnabled,
+    homeLayout,
+    language,
+    navigation,
+    settings,
+    category,
+    scopeRevision,
+    bridge,
+    root,
+    drawer,
+    categoryContent,
+    categoryMenu,
+    categoryScroll,
+    panes,
+  ]);
+  useLayoutEffect(() => {
+    if (!active) {
+      return;
+    }
+    const resize = () => {
+      navigation.invalidate();
+      if (bridge.inputScope.getPath().length === 1) {
+        flushSync(() => navigation.focus());
+      }
+    };
+    window.addEventListener("resize", resize);
+    const unregister = bridge.register({
+      focus: () => {
+        if (bridge.inputScope.getPath().length === 1) {
+          flushSync(() => navigation.focus());
+        }
+      },
+      blur: () => {
+        const activeElement = document.activeElement;
+        if (activeElement instanceof HTMLElement && root.current?.contains(activeElement)) {
+          activeElement.blur();
+        }
+        navigation.clear();
+      },
+      keydown: (code, event) => {
+        const K = services.config.KEY;
+        // Remote input and native focus can arrive before the next render.
+        const currentDrawer = drawer.getSnapshot();
+        const current = navigation.current();
+        // The sidebar sits on the right in right-to-left languages, so the keys that
+        // open a section and return to the sidebar swap sides with it.
+        const rtl = document.documentElement.dir === "rtl";
+        const into = rtl ? K.LEFT : K.RIGHT;
+        const out = rtl ? K.RIGHT : K.LEFT;
+        // OK never activates a control without the highlight: that press only shows it.
+        if ((code === K.ENTER || code === SPACE_KEY) && !navigation.highlighted()) {
+          event.preventDefault();
+          flushSync(() => navigation.focus());
+          return;
+        }
+        if (!currentDrawer.expanded) {
+          event.preventDefault();
+          if (code === K.BACK || code === K.ESC) {
+            bridge.close();
+          } else if (code === K.UP || code === K.DOWN) {
+            flushSync(() => {
+              navigation.move(code === K.UP ? "up" : "down");
+              const next = categories.find((item) => navigation.getSnapshot() === "section:" + item.id);
+              if (next && next.id !== currentDrawer.category) {
+                drawer.set({ category: next.id, expanded: false });
+              }
+            });
+          } else if (current?.id === "escape") {
+            if (code === K.ENTER || code === SPACE_KEY) {
+              current.click();
+            }
+          } else if (code === into || code === K.ENTER || code === SPACE_KEY) {
+            const focusedCategory = categories.find((item) => current?.dataset.key === "section:" + item.id);
+            flushSync(() => drawer.set(enterSection(currentDrawer, focusedCategory?.id ?? currentDrawer.category)));
+          }
+          return;
+        }
+        const pane = categoryContent.current?.getBoundingClientRect();
+        const field = current?.closest(FIELD_CONTROLS_SELECTOR);
+        const edge = field?.querySelector("[data-key]")?.getBoundingClientRect() ?? pane;
+        const atSidebarEdge = (box: DOMRect) =>
+          rtl
+            ? box.right >= (edge?.right || 0) - SIDEBAR_EDGE_TOLERANCE_PX
+            : box.left <= (edge?.left || 0) + SIDEBAR_EDGE_TOLERANCE_PX;
+        const leavesPane =
+          code === out &&
+          current &&
+          (atSidebarEdge(current.getBoundingClientRect()) ||
+            (current.dataset.key === "settings-close" && !navigation.firstKey(panes.get(currentDrawer.category))));
+        if (code === K.BACK || code === K.ESC || leavesPane) {
+          event.preventDefault();
+          flushSync(() => drawer.set({ ...currentDrawer, expanded: false }));
+          return;
+        }
+        const role = current?.getAttribute("role");
+        const acceptsSpace = role === "button" || role === "switch";
+        if (code === K.ENTER || (code === SPACE_KEY && acceptsSpace)) {
+          event.preventDefault();
+          current?.click();
+          return;
+        }
+        const direction = directions[code];
+        if (direction) {
+          event.preventDefault();
+          flushSync(() => {
+            navigation.move(direction);
+            // An incomplete row can start inside the field's first column.
+            if (code === out && navigation.current() === current) {
+              drawer.set({ ...currentDrawer, expanded: false });
+            }
+          });
+        }
+      },
+    });
+    return () => {
+      unregister();
+      window.removeEventListener("resize", resize);
+      navigation.clear();
+    };
+  }, [active, bridge, navigation, root, services, drawer, categoryContent, directions, panes]);
+};

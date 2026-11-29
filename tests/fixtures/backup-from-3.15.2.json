@@ -1,0 +1,82 @@
+{
+  "format": "aerotizen-backup",
+  "version": 1,
+  "launcher": "3.15.2",
+  "created": "1970-01-01T00:00:00.000Z",
+  "settings": {
+    "home": [
+      "org.tizen.netflix-app",
+      "__folder.abc",
+      "__web.w1",
+      "111299001912"
+    ],
+    "folders": [
+      {
+        "id": "abc",
+        "name": "Video 🎬",
+        "items": [
+          "org.tizen.youtube"
+        ]
+      }
+    ],
+    "theme": "mint",
+    "performanceMode": false,
+    "homeCardColumns": 3,
+    "homeAppLayout": "scroll",
+    "homeLayout": "vertical",
+    "background": "forest",
+    "customColour": "#7c5cff",
+    "customGradient": {
+      "start": "#7c5cff",
+      "end": "#00c4d4",
+      "angle": 135
+    },
+    "weatherPhoto": false,
+    "speed": 1,
+    "showWeather": false,
+    "showTime": true,
+    "showDate": true,
+    "showNetwork": false,
+    "tempUnit": "C",
+    "timeZone": "tv",
+    "weatherShowLocation": false,
+    "dateFormat": "short",
+    "language": "auto",
+    "numerals": "latn",
+    "clockLayout": "classic",
+    "aeroClockStyle": "vertical",
+    "timeFormat": "24",
+    "continueWatching": false,
+    "continueWatchingApps": [],
+    "continueWatchingCoverArt": false,
+    "showContinueWatchingHeading": true,
+    "showInputsHeading": false,
+    "showInputsRow": false,
+    "showLiveTv": false,
+    "hideDisconnectedHdmi": true,
+    "hdmiKeepVisible": {
+      "HDMI1": true
+    },
+    "inputNames": {
+      "HDMI2": "Console"
+    },
+    "webLinks": [
+      {
+        "id": "w1",
+        "name": "Example",
+        "url": "https://example.org/a?b=1"
+      }
+    ],
+    "hiddenApps": [
+      "org.tizen.hidden"
+    ],
+    "dockPosition": "standard",
+    "dockSpacing": "wide",
+    "dockTransparency": "off",
+    "wallpaperBrightness": 85,
+    "wallpaperBlur": 0,
+    "wallpaperFit": "cover",
+    "wallpaperPrevious": "",
+    "dockRevision": 0
+  }
+}

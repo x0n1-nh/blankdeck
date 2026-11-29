@@ -1,0 +1,51 @@
+/* Shared UI motion policy. Components own transition properties and easing.
+   Q65B fork: durations are short so that each remote press is answered at once. */
+:root {
+  --motion-duration-feedback: 0.06s;
+  --motion-duration-focus: 0.09s;
+  --motion-duration-shape: 0.08s;
+  --motion-duration-enter: 0.12s;
+  --motion-duration-header-focus: 0.1s;
+  --motion-duration-continue-focus: 0.17s;
+  --motion-duration-scroll: 0.14s;
+  --motion-duration-viewport: 0.18s;
+  --motion-duration-page: 0.14s;
+  --motion-duration-backdrop: 0.08s;
+  --motion-duration-menu: 0.09s;
+  --motion-duration-reorder: 1s;
+  --motion-scroll-behavior: smooth;
+}
+
+:root[data-performance-mode="true"] {
+  --motion-duration-feedback: 0s;
+  --motion-duration-focus: 0s;
+  --motion-duration-shape: 0s;
+  --motion-duration-enter: 0s;
+  --motion-duration-header-focus: 0s;
+  --motion-duration-continue-focus: 0s;
+  --motion-duration-scroll: 0s;
+  --motion-duration-viewport: 0s;
+  --motion-duration-page: 0s;
+  --motion-duration-backdrop: 0s;
+  --motion-duration-menu: 0s;
+  --motion-duration-reorder: 0s;
+  --motion-scroll-behavior: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-feedback: 0s;
+    --motion-duration-focus: 0s;
+    --motion-duration-shape: 0s;
+    --motion-duration-enter: 0s;
+    --motion-duration-header-focus: 0s;
+    --motion-duration-continue-focus: 0s;
+    --motion-duration-scroll: 0s;
+    --motion-duration-viewport: 0s;
+    --motion-duration-page: 0s;
+    --motion-duration-backdrop: 0s;
+    --motion-duration-menu: 0s;
+    --motion-duration-reorder: 0s;
+    --motion-scroll-behavior: auto;
+  }
+}
