@@ -18,8 +18,11 @@ checks, no root.
 
 ![BlankDeck Home screen in the browser demo](docs/screenshots/home.png)
 ![BlankDeck Settings in the browser demo](docs/screenshots/settings.png)
+![A gaming setup: grid layout, Amethyst theme, PS5, HDMI and web link tiles](docs/screenshots/gaming.png)
 
-_Browser demo on a computer with made-up apps and example icons and wallpaper, not photos of a TV._
+_Browser demo on a computer with made-up apps and example icons and wallpapers, not photos of a TV. The last image is a
+gaming setup with a grid layout, the Amethyst theme, custom icons and PS5, HDMI input and web link tiles. Console names
+belong to their owners._
 
 **Privacy:** no ads, telemetry, accounts or update checks. The phone upload page and pictures from a web address use
 the network only when you start them. [Privacy and TV permissions](docs/privacy.md).
