@@ -16,9 +16,20 @@ checks, no root.
 > **Known limit:** after a TV restart that ends on live TV, open BlankDeck once. Until then the Home button may stay
 > on the Samsung Home. See [compatibility](docs/compatibility.md).
 
+![BlankDeck Home screen in the browser demo](docs/screenshots/home.png)
+![BlankDeck Settings in the browser demo](docs/screenshots/settings.png)
+
+_Browser demo on a computer with sample app names, not photos of a TV._
+
+**Privacy:** no ads, telemetry, accounts or update checks. The phone upload page and pictures from a web address use
+the network only when you start them. [Privacy and TV permissions](docs/privacy.md).
+
 - [Install, move from AeroTizen, roll back and remove](docs/install.md)
 - [Compatibility](docs/compatibility.md)
 - [Build and verify](docs/building.md)
+- [Troubleshooting](docs/troubleshooting.md) and [how it works](docs/how-it-works.md)
+- [Security](SECURITY.md), [release notes](docs/release-notes/3.19.1.md), [change log](CHANGELOG.md) and
+  [contributing](CONTRIBUTING.md)
 - [TV settings for privacy](docs/settings.md) and [DNS blocklists](dns/)
 - [Report a problem](https://github.com/x0n1-nh/blankdeck/issues)
 
