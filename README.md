@@ -10,7 +10,7 @@ A privacy-first, security-hardened and customizable open-source launcher for Sam
 Your favourite apps, folders, HDMI inputs and web links on one home screen. No ads, no tracking, no update
 checks, no root.
 
-> **Status: early release, source only.** Tested on one TV only (Samsung QE55Q65B, Tizen 6.5). There is no ready-made
+> **Status: early release, source only.** Tested on Samsung QE55Q65B, Tizen 6.5. There is no ready-made
 > package: build it and sign it with your own Samsung certificate.
 >
 > **Known limit:** after a TV restart that ends on live TV, open BlankDeck once. Until then the Home button may stay
