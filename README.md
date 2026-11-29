@@ -19,7 +19,7 @@ checks, no root.
 ![BlankDeck Home screen in the browser demo](docs/screenshots/home.png)
 ![BlankDeck Settings in the browser demo](docs/screenshots/settings.png)
 
-_Browser demo on a computer with sample app names, not photos of a TV._
+_Browser demo on a computer with made-up apps and example icons and wallpaper, not photos of a TV._
 
 **Privacy:** no ads, telemetry, accounts or update checks. The phone upload page and pictures from a web address use
 the network only when you start them. [Privacy and TV permissions](docs/privacy.md).
