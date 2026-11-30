@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from blankdeck import diagnostics, remote
+from blankdeck import diagnostics, private_files, remote
 from blankdeck.sdb import PORT, Sdb, SdbError
 
 
@@ -44,9 +44,13 @@ class DeviceSession:
     def _acquire(self):
         if self._lock_file is not None:
             return
-        self.lock_dir.mkdir(parents=True, exist_ok=True)
+        if self.lock_dir == Path(remote.CONFIG_DIR) / "sessions":
+            private_files.ensure_private_dir(remote.CONFIG_DIR)
+        private_files.ensure_private_dir(self.lock_dir)
         key = hashlib.sha256(f"{self.host.lower()}:{self.port}".encode()).hexdigest()
-        handle = (self.lock_dir / f"{key}.lock").open("a+b")
+        lock_path = self.lock_dir / f"{key}.lock"
+        handle = os.fdopen(os.open(lock_path, os.O_RDWR | os.O_CREAT, private_files.PRIVATE_FILE_MODE), "a+b")
+        private_files.restrict_private_file(lock_path)
         try:
             if os.name == "nt":
                 import msvcrt

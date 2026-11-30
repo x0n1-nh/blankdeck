@@ -44,6 +44,7 @@ from blankdeck import (
     fork_policy,
     launchers,
     preflight,
+    private_files,
     releases,
     remote,
 )
@@ -78,11 +79,10 @@ def pick_target(args):
 
 
 def snapshot(host, text):
-    os.makedirs(STATE_DIR, exist_ok=True)
+    private_files.ensure_private_dir(STATE_DIR)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = os.path.join(STATE_DIR, f"{host}-applist-{stamp}.txt")
-    with open(path, "w") as f:
-        f.write(text)
+    private_files.write_private_text(path, text)
     return path
 
 

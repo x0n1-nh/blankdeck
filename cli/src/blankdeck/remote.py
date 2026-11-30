@@ -15,6 +15,8 @@ import urllib.request
 
 import websocket
 
+from blankdeck import private_files
+
 CLIENT_NAME = base64.b64encode(b"BlankDeck").decode()
 
 
@@ -81,9 +83,12 @@ class Remote:
     def _token(self):
         try:
             with open(self.token_file) as f:
-                return f.read().strip()
+                token = f.read().strip()
         except FileNotFoundError:
             return None
+        private_files.ensure_private_dir(CONFIG_DIR)
+        private_files.restrict_private_file(self.token_file)
+        return token
 
     def connect(self):
         url = f"wss://{self.host}:8002/api/v2/channels/samsung.remote.control?name={CLIENT_NAME}"
@@ -96,9 +101,8 @@ class Remote:
             raise RuntimeError(f"TV refused the remote connection: {msg.get('event')}")
         new_token = msg.get("data", {}).get("token")
         if new_token and new_token != token:
-            os.makedirs(CONFIG_DIR, exist_ok=True)
-            with open(self.token_file, "w") as f:
-                f.write(new_token)
+            private_files.ensure_private_dir(CONFIG_DIR)
+            private_files.write_private_text(self.token_file, new_token)
         return self
 
     def close(self):

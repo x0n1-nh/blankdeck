@@ -17,7 +17,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from blankdeck import __version__, build_info
+from blankdeck import __version__, build_info, private_files
 from blankdeck import diagnostic_privacy as privacy
 
 MAX_LOG_BYTES = 256 * 1024
@@ -43,8 +43,22 @@ def _log_record(line, policy):
         return None
 
 
+LOG_DIR_VARIABLE = "BLANKDECK_LOG_DIR"
+
+
 def log_directory(state_dir):
-    return Path(os.environ.get("BLANKDECK_LOG_DIR", Path(state_dir) / "logs")).expanduser()
+    return Path(os.environ.get(LOG_DIR_VARIABLE, Path(state_dir) / "logs")).expanduser()
+
+
+def prepare_log_directory(state_dir):
+    """Make the default logs folder and its parent private. A folder the user chose is only created."""
+    directory = log_directory(state_dir)
+    if LOG_DIR_VARIABLE in os.environ:
+        directory.mkdir(parents=True, exist_ok=True, mode=private_files.PRIVATE_DIR_MODE)
+    else:
+        private_files.ensure_private_dir(state_dir)
+        private_files.ensure_private_dir(directory)
+    return directory
 
 
 def event(name, **fields):
@@ -61,8 +75,7 @@ class LogSession:
         self.sequence, self.started = 0, time.monotonic()
         self.discarded, self.write_errors = 0, 0
         try:
-            directory = log_directory(state_dir)
-            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            directory = prepare_log_directory(state_dir)
             path = directory / f"cli-{datetime.now(timezone.utc):%Y%m%dT%H%M%S%f}-{self.run_id[:12]}.log"
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             self.stream = os.fdopen(fd, "w", encoding="utf-8")
@@ -240,8 +253,7 @@ def fetch_tv(session, *, policy=None):
 
 
 def open_logs(state_dir):
-    directory = log_directory(state_dir)
-    directory.mkdir(parents=True, exist_ok=True)
+    directory = prepare_log_directory(state_dir)
     print(directory)
     if sys.platform == "win32":
         os.startfile(directory)
