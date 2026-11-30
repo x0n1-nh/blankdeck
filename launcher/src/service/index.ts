@@ -244,15 +244,15 @@ const WATCHER_SWITCH_FILENAME = "aerotizen-watcher-switch-v1.json";
 const WATCHER_SWITCH_PATH = "/control/watcher";
 const MAX_SWITCH_REQUEST_CHARACTERS = 64;
 const GUARD_HISTORY_LIMIT = 100;
-const MAX_MODE_REQUEST_CHARACTERS = 4096;
 const MAX_EVENT_BATCH_CHARACTERS = 16384;
 const MAX_EVENT_BATCH_RECORDS = 24;
 const DIAGNOSTIC_SCHEMA_VERSION = 1;
 const MAX_STARTUP_TRACE_CHARACTERS = 4096;
 const MAX_STARTUP_MARKS = 32;
-const HOME_CONTROL_PATH = "/control/home";
 const DIAGNOSTIC_PATHS = { logs: "/diagnostics/logs", events: "/diagnostics/events" } as const;
 const LOCAL_CONTROL_MARKER = "1";
+// Only the launcher's own host names reach the service.
+const LOCAL_HOST_HEADERS = ["127.0.0.1", "127.0.0.1:47790", "localhost", "localhost:47790"];
 const HTTP_STATUS = {
   ok: 200,
   badRequest: 400,
@@ -261,7 +261,6 @@ const HTTP_STATUS = {
   methodNotAllowed: 405,
   conflict: 409,
   tooLarge: 413,
-  unsupportedMedia: 415,
 } as const;
 
 let started = false;
@@ -308,7 +307,7 @@ const state: WatcherState = {
   },
 };
 const createHomeMode = require("./home-mode");
-let homeMode = createHomeMode(null, updateMode, true);
+let homeMode = createHomeMode(null, true);
 // Q65B fork: the owner's off switch; null until both private stores are open.
 let watcherSwitch: ReturnType<typeof switchFactory> | null = null;
 // A /home, /watch or /leave or a switch change arrived since start: the owner is already using the TV.
@@ -1158,57 +1157,6 @@ function updateMode() {
   bootFallback = setTimeout(bootLaunch, BOOT_FALLBACK_MS);
   discoverCapability();
 }
-function controlHome(req: IncomingMessage, res: ServerResponse) {
-  function reply(code: number, value: unknown) {
-    res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    res.end(JSON.stringify(value));
-  }
-  const headers = req.headers || {};
-  if (req.method !== "POST") {
-    reply(HTTP_STATUS.methodNotAllowed, { error: "POST required" });
-    return;
-  }
-  if (headers.origin || headers["x-aerotizen-home"] !== LOCAL_CONTROL_MARKER) {
-    reply(HTTP_STATUS.forbidden, { error: "Local native control required" });
-    return;
-  }
-  if (headers["content-type"] !== "application/json") {
-    reply(HTTP_STATUS.unsupportedMedia, { error: "JSON required" });
-    return;
-  }
-  let body = "";
-  let finished = false;
-  if (req.setEncoding) {
-    req.setEncoding("utf8");
-  }
-  req.on("data", function (chunk: string | Buffer) {
-    if (finished) {
-      return;
-    }
-    body += chunk.toString();
-    if (body.length > MAX_MODE_REQUEST_CHARACTERS) {
-      finished = true;
-      reply(HTTP_STATUS.tooLarge, { error: "Request too large" });
-    }
-  });
-  req.on("error", function () {
-    if (!finished) {
-      finished = true;
-      reply(HTTP_STATUS.badRequest, { error: "Request failed" });
-    }
-  });
-  req.on("end", function () {
-    if (finished) {
-      return;
-    }
-    finished = true;
-    try {
-      reply(HTTP_STATUS.ok, homeMode.change(JSON.parse(body)));
-    } catch (e) {
-      reply(HTTP_STATUS.conflict, { error: errorMessage(e), homeControl: homeMode.read() });
-    }
-  });
-}
 // Q65B fork: local numbers only, added to the developer-gated log when it is read.
 function watcherMetrics() {
   const metrics: Record<string, number> = {
@@ -1456,6 +1404,12 @@ export const onStart = () => {
     return;
   }
   server = http.createServer(function (req, res) {
+    const hostHeader = (req.headers || {}).host;
+    if (hostHeader !== undefined && LOCAL_HOST_HEADERS.indexOf(String(hostHeader).toLowerCase()) < 0) {
+      res.writeHead(HTTP_STATUS.forbidden, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ error: "Local host required" }));
+      return;
+    }
     const url = require("url").parse(req.url || "", true);
     const query = url.query;
     const pathname = url.pathname || "";
@@ -1469,10 +1423,6 @@ export const onStart = () => {
     }
     if (pathname === WATCHER_SWITCH_PATH) {
       controlWatcher(req, res, query.k);
-      return;
-    }
-    if (pathname === HOME_CONTROL_PATH) {
-      controlHome(req, res);
       return;
     }
     // Everything below reads or steers the Watcher. A web page gets nothing. A sandboxed frame sends Origin "null"
@@ -1610,7 +1560,7 @@ export const onStart = () => {
         } catch (error) {
           record("switch", "unavailable: " + errorMessage(error));
         }
-        homeMode = createHomeMode(storage, updateMode, failed);
+        homeMode = createHomeMode(storage, failed);
         updateMode();
         if (early && watcherEnabled()) {
           state.armed = true;

@@ -259,8 +259,8 @@ function harness(options = {}) {
       req,
       {
         method: "POST",
-        url: "/control/home",
-        headers: { "content-type": "application/json", "x-aerotizen-home": "1" },
+        url: "/control/watcher",
+        headers: { "content-type": "application/json" },
       },
       overrides,
     );
@@ -277,16 +277,22 @@ function harness(options = {}) {
     req.emit("end");
     return { code, value };
   }
-  function handoff(mode, token = "a".repeat(32)) {
-    const current = control().homeControl;
-    return post({
-      expected_mode: current.mode,
-      expected_transaction: current.transaction,
-      expected_baseline_sha256: current.baseline_sha256,
-      mode,
-      transaction: mode === "watcher" ? null : token,
-      baseline_sha256: mode === "watcher" ? null : "b".repeat(64),
+  // A raw request with chosen headers; the body is sent only when given.
+  function request(method, url, headers, body) {
+    const req = new EventEmitter();
+    Object.assign(req, { method, url, headers });
+    let code, value;
+    servers[0].handler(req, {
+      writeHead(status) {
+        code = status;
+      },
+      end(data) {
+        value = data === undefined ? undefined : JSON.parse(data);
+      },
     });
+    if (body !== undefined) req.emit("data", JSON.stringify(body));
+    req.emit("end");
+    return { code, value };
   }
   const exported = context.module.exports;
   const api = {
@@ -314,7 +320,7 @@ function harness(options = {}) {
     advance,
     control,
     post,
-    handoff,
+    request,
     stored,
     state: () => control(),
     setArt(value) {
@@ -349,6 +355,7 @@ function harness(options = {}) {
   };
 }
 
+const BLOCKED_STORE = () => new Map([["aerotizen.home-routing.v1", "{bad json"]]);
 function ready(options) {
   const h = harness(options);
   h.api.onStart();
@@ -814,106 +821,37 @@ test("Frame TVs keep the Art guard after a watched app closes", () => {
   assert.equal(h.artReplies.length, 1);
 });
 
-test("native mode survives restart with no API polling, Art client or boot launch", () => {
-  const h = ready();
-  assert.equal(h.handoff("hold").code, 200);
-  assert.equal(h.handoff("native").code, 200);
-  h.control("/watch?id=AppB");
-  h.control("/home");
-  const requests = h.requests.length;
-  h.advance(60000);
-  assert.equal(h.launches.length, 0);
-  assert.equal(h.requests.length, requests);
-  const restarted = harness({ stored: h.stored, capability: false });
-  restarted.api.onStart();
-  restarted.advance(60000);
-  assert.equal(restarted.state().homeControl.mode, "native");
-  assert.equal(restarted.requests.length, 0);
-  assert.equal(restarted.launches.length, 0);
-  assert.equal(restarted.art.starts, 0);
-});
-
-test("a pending handoff survives restart with the watcher suppressed", () => {
-  const h = ready();
-  h.handoff("hold");
-  const restarted = harness({ stored: h.stored, capability: false });
-  restarted.api.onStart();
-  restarted.control("/home");
-  restarted.control("/watch?id=AppB");
-  restarted.advance(60000);
-  assert.equal(restarted.state().homeControl.mode, "hold");
-  assert.equal(restarted.requests.length, 0);
-  assert.equal(restarted.launches.length, 0);
-});
-
-test("handoff invalidates late Art replies and pending non-Frame boot timers", () => {
-  const h = ready();
-  candidate(h);
-  passFirst(h);
-  h.handoff("hold");
-  h.answerArt("off");
-  h.advance(60000);
-  assert.equal(h.launches.length, 0);
-  const plain = harness({ capability: false, cold: true });
-  plain.api.onStart();
-  plain.advance(0);
-  plain.handoff("hold");
-  plain.advance(60000);
-  assert.equal(plain.launches.length, 0);
-});
-
-test("restore reenables normal watching only after a committed hold-to-watcher transition", () => {
-  const h = harness({ capability: false, cold: true });
-  h.api.onStart();
-  h.advance(0);
-  h.handoff("hold");
-  h.handoff("native");
-  assert.equal(h.handoff("watcher").code, 409, "native cannot skip the restore hold");
-  h.handoff("hold", "c".repeat(32));
-  h.handoff("watcher");
-  h.advance(3000);
-  assert.equal(h.state().homeControl.mode, "watcher");
-  assert.equal(h.launches.length, 1);
-});
-
-test("mode control rejects browser requests, stale transactions and oversized bodies", () => {
-  const h = ready();
-  for (const overrides of [
-    { method: "GET" },
-    { headers: {} },
-    {
-      headers: {
-        origin: "https://example.com",
-        "x-aerotizen-home": "1",
-        "content-type": "application/json",
-      },
-    },
-  ]) {
-    assert.notEqual(h.post({}, overrides).code, 200);
+test("a stored hold or native receipt is rewritten as watcher at start and the Watcher runs", () => {
+  for (const mode of ["hold", "native"]) {
+    const stored = new Map([
+      [
+        "aerotizen.home-routing.v1",
+        JSON.stringify({ mode, transaction: "a".repeat(32), baseline_sha256: "b".repeat(64) }),
+      ],
+    ]);
+    const h = harness({ stored, capability: false });
+    h.api.onStart();
+    h.advance(0);
+    assert.equal(h.state().homeControl.mode, "watcher");
+    assert.deepEqual(JSON.parse(stored.get("aerotizen.home-routing.v1")), {
+      mode: "watcher",
+      transaction: null,
+      baseline_sha256: null,
+    });
+    h.advance(60000);
+    assert.ok(h.requests.length > 0, "the Watcher polls again");
+    assert.ok(h.state().heartbeats > 0);
   }
-  assert.equal(h.post("x".repeat(4097)).code, 413);
-  assert.equal(h.post({ expected_mode: "native", mode: "hold" }).code, 409);
-  assert.equal(h.state().homeControl.mode, "watcher");
 });
 
-test("missing persistence refuses the handoff; failed persistence blocks all launches", () => {
-  const old = harness({ noPreference: true, capability: false });
-  old.api.onStart();
-  old.advance(0);
-  assert.equal(old.handoff("hold").code, 409);
-  assert.equal(old.state().homeControl.persistent, false);
-  const h = harness({ failStorage: true, capability: false });
-  h.api.onStart();
-  h.advance(0);
-  assert.equal(h.handoff("hold").code, 409);
-  assert.equal(h.state().homeControl.mode, "blocked");
-  h.advance(60000);
-  assert.equal(h.launches.length, 0);
-});
-
-test("corrupt saved mode fails closed at service startup", () => {
-  const stored = new Map([["aerotizen.home-routing.v1", "{bad json"]]);
-  const h = harness({ stored, capability: false });
+test("a failed write of the watcher receipt blocks all launches", () => {
+  const stored = new Map([
+    [
+      "aerotizen.home-routing.v1",
+      JSON.stringify({ mode: "hold", transaction: "a".repeat(32), baseline_sha256: "b".repeat(64) }),
+    ],
+  ]);
+  const h = harness({ stored, failStorage: true, capability: false });
   h.api.onStart();
   h.advance(60000);
   assert.equal(h.state().homeControl.mode, "blocked");
@@ -921,12 +859,69 @@ test("corrupt saved mode fails closed at service startup", () => {
   assert.equal(h.requests.length, 0);
 });
 
-test("startup diagnostics cannot restart native polling or launch an app", () => {
-  const h = harness({ capability: false });
+test("an unknown control path never changes the routing mode", () => {
+  for (const noKey of [false, true]) {
+    const h = ready({ noKey });
+    h.request(
+      "POST",
+      "/control/home",
+      { "content-type": "application/json", "x-aerotizen-home": "1" },
+      {
+        expected_mode: "watcher",
+        expected_transaction: null,
+        expected_baseline_sha256: null,
+        mode: "hold",
+        transaction: "a".repeat(32),
+        baseline_sha256: "b".repeat(64),
+      },
+    );
+    assert.equal(h.state().homeControl.mode, "watcher");
+    assert.equal(h.stored.has("aerotizen.home-routing.v1"), false, "the stored receipt is untouched");
+    h.advance(60000);
+    assert.equal(h.state().watching, true, "the Watcher keeps running");
+  }
+});
+
+test("only the launcher's own host names reach the service", () => {
+  const h = ready();
+  const keyed = "?k=" + SWITCH_KEY;
+  const otherHosts = [
+    "other.example:47790",
+    "localhost.",
+    "127.0.0.1:47791",
+    "localhost.other.example",
+    "[::1]:47790",
+    "",
+  ];
+  for (const host of otherHosts) {
+    for (const path of ["/diagnostics/logs", "/", "/control/watcher", "/wallpaper/state"]) {
+      const response = h.request("GET", path === "/diagnostics/logs" ? path : path + keyed, {
+        host,
+        "x-aerotizen-diagnostics": "1",
+      });
+      assert.equal(response.code, 403, host + " " + path);
+      assert.deepEqual(response.value, { error: "Local host required" });
+    }
+  }
+  for (const host of ["localhost", "127.0.0.1:47790", "LOCALHOST:47790", undefined]) {
+    const headers = host === undefined ? {} : { host };
+    assert.equal(h.request("GET", "/" + keyed, headers).code, 200, String(host));
+  }
+});
+
+test("corrupt saved mode fails closed at service startup", () => {
+  const h = harness({ stored: BLOCKED_STORE(), capability: false });
+  h.api.onStart();
+  h.advance(60000);
+  assert.equal(h.state().homeControl.mode, "blocked");
+  assert.equal(h.launches.length, 0);
+  assert.equal(h.requests.length, 0);
+});
+
+test("startup diagnostics cannot restart polling in a blocked mode or launch an app", () => {
+  const h = harness({ capability: false, stored: BLOCKED_STORE() });
   h.api.onStart();
   h.advance(0);
-  h.handoff("hold");
-  h.handoff("native");
   const trace = { script_at: 123, marks: [{ name: "home-rendered", ms: 9 }] };
   const before = h.requests.length;
   h.control("/startup?data=" + encodeURIComponent(JSON.stringify(trace)));
@@ -936,15 +931,13 @@ test("startup diagnostics cannot restart native polling or launch an app", () =>
   assert.equal(h.requests.length, before);
   assert.equal(h.launches.length, 0);
   assert.equal(h.art.starts, 0);
-  assert.equal(h.state().homeControl.mode, "native");
+  assert.equal(h.state().homeControl.mode, "blocked");
 });
 
-test("diagnostics enforce read access and batch limits without changing native Home mode", () => {
-  const h = harness({ capability: false });
+test("diagnostics enforce read access and batch limits without changing the blocked Home mode", () => {
+  const h = harness({ capability: false, stored: BLOCKED_STORE() });
   h.api.onStart();
   h.advance(0);
-  h.handoff("hold");
-  h.handoff("native");
   function request(method, url, headers, data) {
     const req = new EventEmitter();
     Object.assign(req, { method, url, headers });
@@ -1009,14 +1002,15 @@ test("diagnostics enforce read access and batch limits without changing native H
   assert.equal(h.requests.length, before);
   assert.equal(h.launches.length, 0);
   assert.equal(h.art.starts, 0);
-  assert.equal(h.state().homeControl.mode, "native");
+  assert.equal(h.state().homeControl.mode, "blocked");
 });
 
-test("pending diagnostic storage does not delay Home requests or native mode control", () => {
+test("pending diagnostic storage does not delay Home requests or mode reads", () => {
   const saves = [],
     completions = [];
   const h = harness({
     capability: false,
+    stored: BLOCKED_STORE(),
     diagnosticsStorage: {
       load: (done) => done(null, null),
       save: (value, done) => {
@@ -1027,15 +1021,11 @@ test("pending diagnostic storage does not delay Home requests or native mode con
   });
   h.api.onStart();
   h.advance(0);
-  h.handoff("hold");
-  h.handoff("native");
   assert.equal(saves.length, 0);
   h.advance(500);
   assert.equal(saves.length, 1);
   const before = h.requests.length;
-  assert.equal(h.control("/home").homeControl.mode, "native");
-  assert.equal(h.handoff("hold", "c".repeat(32)).code, 200);
-  assert.equal(h.handoff("native", "c".repeat(32)).code, 200);
+  assert.equal(h.control("/home").homeControl.mode, "blocked");
   h.advance(60000);
   assert.equal(saves.length, 1);
   assert.equal(h.requests.length, before);

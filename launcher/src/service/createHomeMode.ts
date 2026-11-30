@@ -37,8 +37,12 @@ const validReceipt = (input: unknown): input is HomeReceipt => {
   );
 };
 
-// Only native control changes this receipt. Ordinary launcher events cannot.
-const createHomeMode = (preference: Partial<HomePreference> | null, changed: () => void, blocked = false) => {
+const WATCHER_RECEIPT: HomeReceipt = { mode: "watcher", transaction: null, baseline_sha256: null };
+
+// Earlier versions could leave a "hold" or "native" receipt. Nothing writes those modes now, so they return to watcher.
+const retiredMode = (receipt: HomeReceipt) => receipt.mode === "hold" || receipt.mode === "native";
+
+const createHomeMode = (preference: Partial<HomePreference> | null, blocked = false) => {
   const storage =
     preference?.exists && preference.getValue && preference.setValue ? (preference as HomePreference) : null;
   let saved: HomeReceipt = { mode: blocked ? "blocked" : "watcher", transaction: null, baseline_sha256: null };
@@ -49,6 +53,14 @@ const createHomeMode = (preference: Partial<HomePreference> | null, changed: () 
         throw new Error("Invalid saved Home mode");
       }
       saved = value;
+      if (retiredMode(saved)) {
+        const encoded = JSON.stringify(WATCHER_RECEIPT);
+        storage.setValue(HOME_ROUTING_KEY, encoded);
+        if (storage.getValue(HOME_ROUTING_KEY) !== encoded) {
+          throw new Error("Home mode readback failed");
+        }
+        saved = WATCHER_RECEIPT;
+      }
     }
   } catch {
     saved = { mode: "blocked", transaction: null, baseline_sha256: null };
@@ -61,47 +73,7 @@ const createHomeMode = (preference: Partial<HomePreference> | null, changed: () 
     transaction: saved.transaction,
     baseline_sha256: saved.baseline_sha256,
   });
-  const change = (input: unknown) => {
-    if (!storage) {
-      throw new Error("Persistent Home mode is unavailable");
-    }
-    const request = fields(input);
-    if (
-      !request ||
-      request.expected_mode !== saved.mode ||
-      request.expected_transaction !== saved.transaction ||
-      request.expected_baseline_sha256 !== saved.baseline_sha256
-    ) {
-      throw new Error("Home mode changed; read it again");
-    }
-    const next = { mode: request.mode, transaction: request.transaction, baseline_sha256: request.baseline_sha256 };
-    if (
-      !validReceipt(next) ||
-      saved.mode === "blocked" ||
-      (next.mode === "hold"
-        ? saved.mode !== "watcher" && next.baseline_sha256 !== saved.baseline_sha256
-        : saved.mode !== "hold" ||
-          (next.mode === "native" &&
-            (next.transaction !== saved.transaction || next.baseline_sha256 !== saved.baseline_sha256)))
-    ) {
-      throw new Error("Invalid Home handoff transition");
-    }
-    const encoded = JSON.stringify(next);
-    try {
-      storage.setValue(HOME_ROUTING_KEY, encoded);
-      if (storage.getValue(HOME_ROUTING_KEY) !== encoded) {
-        throw new Error("Home mode readback failed");
-      }
-      saved = next;
-    } catch (error) {
-      saved = { mode: "blocked", transaction: saved.transaction, baseline_sha256: saved.baseline_sha256 };
-      changed();
-      throw error;
-    }
-    changed();
-    return read();
-  };
-  return { read, change };
+  return { read };
 };
 
 export default createHomeMode;

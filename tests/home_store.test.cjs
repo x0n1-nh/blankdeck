@@ -9,8 +9,12 @@ const { pathToFileURL } = require("node:url");
 const { serviceFactory, serviceSource } = require("./helpers/load_service.cjs");
 const createStore = serviceFactory("home-store", "launcher/src/service/openHomeStore.ts");
 const createMode = serviceFactory("home-mode", "launcher/src/service/createHomeMode.ts");
+const ROUTING_FILE = "aerotizen-home-routing-v1.json";
+const WATCHER_RECEIPT = { mode: "watcher", transaction: null, baseline_sha256: null };
+const retiredReceipt = (mode) => JSON.stringify({ mode, transaction: "a".repeat(32), baseline_sha256: "b".repeat(64) });
+
 test(
-  "private storage commits atomically and reloads a pending handoff",
+  "private storage rewrites a retired receipt as the watcher receipt and reloads it",
   { skip: process.platform === "win32" && "TV directory fsync requires a POSIX filesystem" },
   () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "aerotizen-mode-test-"));
@@ -30,19 +34,12 @@ test(
           store = value;
         },
       );
-      const mode = createMode(store, () => {});
-      const result = mode.change({
-        expected_mode: "watcher",
-        expected_transaction: null,
-        expected_baseline_sha256: null,
-        mode: "hold",
-        transaction: "a".repeat(32),
-        baseline_sha256: "b".repeat(64),
-      });
-      assert.equal(result.mode, "hold");
-      assert.equal(createMode(store, () => {}).read().mode, "hold");
+      store.setValue("aerotizen.home-routing.v1", retiredReceipt("hold"));
+      assert.equal(createMode(store).read().mode, "watcher");
+      assert.equal(createMode(store).read().mode, "watcher");
       const files = fs.readdirSync(directory);
-      assert.deepEqual(files, ["aerotizen-home-routing-v1.json"]);
+      assert.deepEqual(files, [ROUTING_FILE]);
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, ROUTING_FILE), "utf8")), WATCHER_RECEIPT);
       if (process.platform !== "win32") assert.equal(fs.statSync(path.join(directory, files[0])).mode & 0o777, 0o600);
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });
@@ -61,11 +58,11 @@ test("failed private storage resolution stays blocked; absent API cannot permit 
     (store, failed) => {
       assert.equal(store, null);
       assert.equal(failed, true);
-      assert.equal(createMode(store, () => {}, failed).read().mode, "blocked");
+      assert.equal(createMode(store, failed).read().mode, "blocked");
     },
   );
   createStore({}, (store) => {
-    assert.equal(createMode(store, () => {}).read().persistent, false);
+    assert.equal(createMode(store).read().persistent, false);
   });
 });
 test("private storage rejects nonlocal directory URIs", () => {
@@ -146,57 +143,31 @@ function portableStore(directory, events, failDirectorySync) {
   return storage;
 }
 
-test("private storage handoff persists on any host through the Tizen filesystem contract", () => {
+test("private storage recovery of a retired receipt persists on any host through the Tizen filesystem contract", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "aerotizen-portable-mode-"));
   const events = [];
   try {
-    const storage = portableStore(directory, events, false);
-    const mode = createMode(storage, () => {});
-    mode.change({
-      expected_mode: "watcher",
-      expected_transaction: null,
-      expected_baseline_sha256: null,
-      mode: "hold",
-      transaction: "a".repeat(32),
-      baseline_sha256: "b".repeat(64),
-    });
-    assert.equal(createMode(portableStore(directory, [], false), () => {}).read().mode, "hold");
-    mode.change({
-      expected_mode: "hold",
-      expected_transaction: "a".repeat(32),
-      expected_baseline_sha256: "b".repeat(64),
-      mode: "native",
-      transaction: "a".repeat(32),
-      baseline_sha256: "b".repeat(64),
-    });
-    assert.equal(createMode(portableStore(directory, [], false), () => {}).read().mode, "native");
-    assert.deepEqual(events, ["file-sync", "rename", "directory-sync", "file-sync", "rename", "directory-sync"]);
-    assert.deepEqual(fs.readdirSync(directory), ["aerotizen-home-routing-v1.json"]);
+    for (const retired of ["hold", "native"]) {
+      events.length = 0;
+      fs.writeFileSync(path.join(directory, ROUTING_FILE), retiredReceipt(retired));
+      assert.equal(createMode(portableStore(directory, events, false)).read().mode, "watcher");
+      assert.deepEqual(events, ["file-sync", "rename", "directory-sync"]);
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, ROUTING_FILE), "utf8")), WATCHER_RECEIPT);
+      assert.deepEqual(fs.readdirSync(directory), [ROUTING_FILE]);
+    }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test("private storage directory-sync failure blocks handoff on any host", () => {
+test("private storage directory-sync failure blocks recovery of a retired receipt on any host", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "aerotizen-portable-mode-failure-"));
   try {
     const events = [];
-    const mode = createMode(portableStore(directory, events, true), () => {});
-    assert.throws(
-      () =>
-        mode.change({
-          expected_mode: "watcher",
-          expected_transaction: null,
-          expected_baseline_sha256: null,
-          mode: "hold",
-          transaction: "a".repeat(32),
-          baseline_sha256: "b".repeat(64),
-        }),
-      /directory sync failed/,
-    );
-    assert.equal(mode.read().mode, "blocked");
+    fs.writeFileSync(path.join(directory, ROUTING_FILE), retiredReceipt("hold"));
+    assert.equal(createMode(portableStore(directory, events, true)).read().mode, "blocked");
     assert.deepEqual(events, ["file-sync", "rename", "directory-sync"]);
-    assert.deepEqual(fs.readdirSync(directory), ["aerotizen-home-routing-v1.json"]);
+    assert.deepEqual(fs.readdirSync(directory), [ROUTING_FILE]);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
