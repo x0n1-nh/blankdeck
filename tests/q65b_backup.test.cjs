@@ -266,3 +266,20 @@ test("a dictionary key named like an object property stays an ordinary entry", (
   assert.equal(Object.getPrototypeOf(names), Object.prototype);
   assert.equal({}.polluted, undefined);
 });
+
+// Written by the 3.19.1 code from made-up data. Moving to a later launcher depends on it staying readable.
+test("a backup written by 3.19.1 restores completely", () => {
+  const text = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "fixtures/backup-from-3.19.1.json"),
+    "utf8",
+  );
+  const target = settingsService().service;
+  const result = readBackup(text, target.getSnapshot(), target.normalize);
+  assert.equal(result.ok, true, result.problem);
+  const saved = JSON.parse(text);
+  assert.equal(saved.launcher, "3.19.1");
+  for (const [name, value] of Object.entries(saved.settings)) {
+    assert.deepEqual(JSON.parse(JSON.stringify(result.settings[name])), value, name);
+  }
+  assert.deepEqual(result.summary, { dock: 5, folders: 1, links: 1, hidden: 1 });
+});
