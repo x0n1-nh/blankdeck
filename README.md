@@ -5,10 +5,10 @@
 
 **Make your screen yours.**
 
-A privacy-first, security-hardened and customizable open-source launcher for Samsung Smart TVs.
+An open-source launcher for Samsung Smart TVs, built for privacy and security, that you can customise.
 
-Your favourite apps, folders, HDMI inputs and web links on one home screen. No ads, no tracking, no update
-checks, no root.
+It puts your favourite apps, folders, HDMI inputs and web links on one home screen. It has no ads, telemetry,
+accounts or update checks, and it needs no root.
 
 > **Status: early release, source only.** Tested on Samsung QE55Q65B, Tizen 6.5. There is no ready-made
 > package: build it and sign it with your own Samsung certificate.
@@ -23,16 +23,16 @@ _Browser demo on a computer with made-up apps and example icons and wallpaper, n
 
 ## Make it yours
 
-These two images show just one setup. A minimal screen, a gaming corner or something in between: you can change a lot.
+The screenshots show one setup. You can make the screen minimal, turn it into a gaming corner, or anything in between.
 
-- **Layouts:** grid, scrolling, vertical or ultra-minimal, with several app sizes.
-- **Themes:** Classic, Glass, Pop, Frost, Gloss, Amethyst, Mint and Halo.
-- **Backgrounds:** your own pictures or videos, solid colours, gradients you can customise, or animated backgrounds.
-- **Home screen:** apps, folders, a PS5 tile, HDMI inputs and web links, with your own icons.
-- **Clock and status:** choose what the top of the screen shows.
+- Layouts: grid, scrolling, vertical or ultra-minimal, with several app sizes.
+- Themes: Classic, Glass, Pop, Frost, Gloss, Amethyst, Mint and Halo.
+- Backgrounds: your own pictures or videos, solid colours, gradients you can customise, or animated backgrounds.
+- Home screen: apps, folders, a PS5 tile, HDMI inputs and web links, with your own icons.
+- Clock and status: choose what the top of the screen shows.
 
-**Privacy:** no ads, telemetry, accounts or update checks. The phone upload page and pictures from a web address use
-the network only when you start them. [Privacy and TV permissions](docs/privacy.md).
+The phone upload page and pictures from a web address use the network only when you start them. See
+[Privacy and TV permissions](docs/privacy.md).
 
 - [Install, move from AeroTizen, roll back and remove](docs/install.md)
 - [Compatibility](docs/compatibility.md)
