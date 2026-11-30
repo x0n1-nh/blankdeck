@@ -75,6 +75,12 @@ BlankDeck installs as a separate app. It cannot read AeroTizen's data, so use a 
 Settings saved by AeroTizen 3.15.2 restore unchanged in an offline test, and a BlankDeck backup is accepted by
 the 3.15.2 code. Neither was tried on a TV.
 
+## After an update
+
+Installing a new version over an old one can stop BlankDeck's background service. It starts again when BlankDeck is
+opened, so **open BlankDeck once after every update**. Until then the Home button stays on the Samsung Home. This was
+seen on the TV when updating from 3.19.1.
+
 ## After a TV restart
 
 If the TV restarts to live TV, **open BlankDeck once**. In the TV test the Home button stayed on the Samsung Home

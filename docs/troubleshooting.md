@@ -4,6 +4,7 @@ Tested on one TV only (Samsung QE55Q65B, Tizen 6.5). See [compatibility](compati
 
 | Problem                                                            | What to try                                                                                                                                  |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| After an update, Home stays on the Samsung Home | Open BlankDeck once. The update stops its background service, and opening the app starts it again |
 | After a TV restart, Home stays on the Samsung Home                 | Open BlankDeck once. This is a known limit                                                                                                   |
 | Home does not return to BlankDeck from some apps or an HDMI source | Open BlankDeck from the TV's app list. With earlier builds of this code, Prime Video, the Samsung browser and HDMI sources did not return    |
 | Home never returns to BlankDeck                                    | Open BlankDeck, check that the Watcher switch is on, open an app from BlankDeck and press Home                                               |

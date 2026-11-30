@@ -3,6 +3,13 @@
 BlankDeck is based on [AeroTizen](https://github.com/helalaou/AeroTizen), from its commit `f8f815b`. For the history
 up to that point, see AeroTizen's own changelogs.
 
+## Unreleased
+
+- A settings backup with a very large list of input names is read in linear time instead of freezing the launcher.
+- The Home-button service's private key exists only while the service owns its port, and a new one is made each
+  time.
+- Documented: open BlankDeck once after an update, so that its background service starts.
+
 ## 3.19.1
 
 - Removed unused weather photos, the Continue Watching feed providers, the online artwork lookup and screens that
