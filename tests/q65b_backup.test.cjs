@@ -230,3 +230,39 @@ test("a backup written by 3.15.2 restores completely", () => {
   }
   assert.deepEqual(result.summary, { dock: 4, folders: 1, links: 1, hidden: 1 });
 });
+
+// A backup is a few kilobytes, so a large dictionary can only come from a damaged or foreign file. Reading it must
+// stay linear: the same file took tens of seconds when each entry copied the dictionary built so far.
+test("a backup with a very large name list is read quickly and unchanged", () => {
+  const target = settingsService().service;
+  const names = {};
+  const visible = {};
+  for (let index = 0; index < 6000; index++) {
+    names["input" + index] = "n" + index;
+    visible["port" + index] = index % 2 === 0;
+  }
+  const file = JSON.parse(createBackup(target.getSnapshot(), "3.19.1", new Date(0)));
+  file.settings.inputNames = names;
+  file.settings.hdmiKeepVisible = visible;
+  const text = JSON.stringify(file);
+  assert.ok(text.length < 256 * 1024, "the file is within the size limit");
+  const started = Date.now();
+  const result = readBackup(text, target.getSnapshot(), target.normalize);
+  const elapsed = Date.now() - started;
+  assert.equal(result.ok, true, result.problem);
+  assert.equal(Object.keys(result.settings.inputNames).length, 6000);
+  assert.equal(Object.keys(result.settings.hdmiKeepVisible).length, 6000);
+  assert.ok(elapsed < 2000, "read took " + elapsed + " ms");
+});
+
+test("a dictionary key named like an object property stays an ordinary entry", () => {
+  const target = settingsService().service;
+  const file = JSON.parse(createBackup(target.getSnapshot(), "3.19.1", new Date(0)));
+  file.settings.inputNames = JSON.parse('{"__proto__":"a","constructor":"b","toString":"c"}');
+  const result = readBackup(JSON.stringify(file), target.getSnapshot(), target.normalize);
+  assert.equal(result.ok, true, result.problem);
+  const names = result.settings.inputNames;
+  assert.deepEqual(Object.keys(names).sort(), ["__proto__", "constructor", "toString"]);
+  assert.equal(Object.getPrototypeOf(names), Object.prototype);
+  assert.equal({}.polluted, undefined);
+});

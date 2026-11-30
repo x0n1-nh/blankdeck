@@ -26,11 +26,17 @@ const ids = (value: unknown, limit = Infinity): string[] =>
         ...new Set(value.filter((id): id is string => typeof id === "string" && /^[A-Za-z0-9_.-]{1,200}$/.test(id))),
       ].slice(0, limit)
     : [];
-const dictionary = <T extends string | boolean>(value: unknown, kind: "string" | "boolean"): Record<string, T> =>
-  Object.entries(record(value)).reduce<Record<string, T>>(
-    (result, [key, item]) => (typeof item === kind ? { ...result, [key]: item as T } : result),
-    {},
-  );
+// One pass: copying the result for every entry would make a large dictionary take quadratic time.
+// A key such as "__proto__" is defined as an ordinary own property, never assigned.
+const dictionary = <T extends string | boolean>(value: unknown, kind: "string" | "boolean"): Record<string, T> => {
+  const result: Record<string, T> = {};
+  for (const [key, item] of Object.entries(record(value))) {
+    if (typeof item === kind) {
+      Object.defineProperty(result, key, { value: item, enumerable: true, writable: true, configurable: true });
+    }
+  }
+  return result;
+};
 
 const location = (value: unknown): WeatherLocation | null => {
   const item = record(value);
