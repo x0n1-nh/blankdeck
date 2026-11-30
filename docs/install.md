@@ -2,8 +2,8 @@
 
 > **What was checked on a TV** (one Samsung QE55Q65B, Tizen 6.5): installing with `setup` (3.18.0 and 3.19.0),
 > deleting AeroTizen in the TV menu first, and `rollback` to AeroTizen 3.15.2 (3.18.0). **Not checked on a TV:**
-> restoring a backup in BlankDeck and the behaviour with both launchers installed. Updating 3.19.0 to 3.19.1 with
-> `setup` kept the layout and logos.
+> restoring a backup in BlankDeck and the behaviour with both launchers installed. Updating 3.19.0 to 3.19.1 and 3.19.1 to 3.19.2
+> with `setup` kept the layout and logos.
 > Details: [compatibility](compatibility.md).
 
 ## What you need

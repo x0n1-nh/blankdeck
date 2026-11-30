@@ -7,7 +7,7 @@ browser. **Reported** = reported by others for AeroTizen, not checked here. **Un
 
 | TV                             | Tizen | BlankDeck                       | Earlier builds of this code (as AeroTizen, up to 3.15.2)                             |
 | ------------------------------ | ----- | ------------------------------- | ------------------------------------------------------------------------------------ |
-| Samsung QE55Q65B (2022)        | 6.5   | TV: 3.18.0 to 3.19.1, see below | TV: install, dock, folders, search, backup, layouts, wallpapers (with recorded gaps) |
+| Samsung QE55Q65B (2022)        | 6.5   | TV: 3.18.0 to 3.19.2, see below | TV: install, dock, folders, search, backup, layouts, wallpapers (with recorded gaps) |
 | Other 2022 Samsung models      | 6.5   | Unknown                         | Reported for AeroTizen on some Q60B sets; its features differ                        |
 | Other years and Tizen versions |       | Unknown                         | Unknown. The interface is built for Chromium 63 and later                            |
 
@@ -25,6 +25,9 @@ All TV results come from one set, checked by its owner. They do not show how oth
 | Watcher: volume, TV settings and a PS5 input left alone; the four-presses stop; standby | 3.18.0         | Worked. The live TV source item was not run                             |
 | Update from 3.19.0; layout and logos kept                                               | 3.19.1         | Worked                                                                  |
 | Home from YouTube; Samsung Home button; Watcher switch off and on                       | 3.19.1         | Worked. A TV restart was not repeated with 3.19.1                       |
+| Update from 3.19.1; layout, logos and wallpaper kept                                    | 3.19.2         | Worked. The service stays stopped until BlankDeck is opened       |
+| Home from an app; Watcher switch off and on; standby and wake                           | 3.19.2         | Worked                                                            |
+| Picture upload, backup save and backup restore pages open and close                     | 3.19.2         | Worked                                                            |
 | Rollback to AeroTizen 3.15.2, which also exercises `remove-launcher`                    | 3.18.0         | Worked, with no other app removed from the list                         |
 
 ## Known limits

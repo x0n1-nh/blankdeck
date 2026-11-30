@@ -236,7 +236,7 @@ test("privacy: no update checker, weather platform or feed providers are wired; 
     html,
     /Content-Security-Policy" content="connect-src 'self' http:\/\/127\.0\.0\.1:\* http:\/\/localhost:\*"/,
   );
-  assert.match(read("launcher/config.xml"), /version="3\.19\.1"/);
+  assert.match(read("launcher/config.xml"), /version="3\.19\.2"/);
 });
 
 test("the home controller appends the + tile, opens Settings on Apps and activates dock entries", () => {

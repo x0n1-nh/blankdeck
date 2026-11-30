@@ -37,7 +37,7 @@ The phone upload page and pictures from a web address use the network only when 
 - [Compatibility](docs/compatibility.md)
 - [Build and verify](docs/building.md)
 - [Troubleshooting](docs/troubleshooting.md) and [how it works](docs/how-it-works.md)
-- [Security](SECURITY.md), [release notes](docs/release-notes/3.19.1.md), [change log](CHANGELOG.md) and
+- [Security](SECURITY.md), [release notes](docs/release-notes/3.19.2.md), [change log](CHANGELOG.md) and
   [contributing](CONTRIBUTING.md)
 - [TV settings for privacy](docs/settings.md) and [DNS blocklists](dns/)
 - [Report a problem](https://github.com/x0n1-nh/blankdeck/issues)

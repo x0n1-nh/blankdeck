@@ -3,11 +3,15 @@
 BlankDeck is based on [AeroTizen](https://github.com/helalaou/AeroTizen), from its commit `f8f815b`. For the history
 up to that point, see AeroTizen's own changelogs.
 
-## Unreleased
+## 3.19.2
 
 - A settings backup with a very large list of input names is read in linear time instead of freezing the launcher.
 - The Home-button service's private key exists only while the service owns its port, and a new one is made each
   time.
+- Hardening of the Home-button service: it answers only requests addressed to this TV's own host names, a control
+  route that nothing used is removed, and a Home mode left behind by an earlier version is reset at start.
+- Hardening of the command-line tool (4.0.1): its saved pairing token, app lists and session files are private to
+  your user, and an existing file is corrected the next time it is used.
 - Documented: open BlankDeck once after an update, so that its background service starts.
 
 ## 3.19.1
