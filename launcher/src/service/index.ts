@@ -1576,6 +1576,8 @@ export const onStart = () => {
     portRetry = setTimeout(listenOnWatcherPort, PORT_RETRY_MS);
   });
   server.on("listening", function () {
+    // The launcher's key is published only while this service owns the port (see createWallpaperService).
+    wallpaper?.activate();
     if (portBusy) {
       portBusy = false;
       updateMode();

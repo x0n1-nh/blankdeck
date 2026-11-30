@@ -859,6 +859,31 @@ const createWallpaperService = (
     return true;
   };
 
+  // Whether this service is the one listening on the loopback port.
+  let owningPort = false;
+  const publishKey = () => {
+    if (!folder || !owningPort || key) {
+      return;
+    }
+    try {
+      const generated = randomDigits(KEY_DIGITS);
+      const keyPath = folder + "/" + WALLPAPER_KEY_FILE;
+      const temporary = keyPath + PARTIAL_SUFFIX;
+      fs.writeFileSync(temporary, generated, { encoding: "utf8", mode: PRIVATE_FILE_MODE });
+      fs.renameSync(temporary, keyPath);
+      key = generated;
+    } catch {
+      unlink(WALLPAPER_KEY_FILE + PARTIAL_SUFFIX);
+      record("wallpaper.failed", { reason: "storage setup" });
+    }
+  };
+  const revokeKey = () => {
+    key = "";
+    if (folder) {
+      unlink(WALLPAPER_KEY_FILE);
+    }
+  };
+
   if (host?.filesystem?.resolve) {
     try {
       host.filesystem.resolve(
@@ -869,16 +894,13 @@ const createWallpaperService = (
             if (uri.indexOf(FILE_URI_PREFIX + "/") !== 0) {
               throw new Error("Private storage URI unavailable");
             }
-            const path = decodeURIComponent(uri.slice(FILE_URI_PREFIX.length)).replace(/\/$/, "");
-            const generated = randomDigits(KEY_DIGITS);
-            const keyPath = path + "/" + WALLPAPER_KEY_FILE;
-            const temporary = keyPath + PARTIAL_SUFFIX;
-            fs.writeFileSync(temporary, generated, { encoding: "utf8", mode: PRIVATE_FILE_MODE });
-            fs.renameSync(temporary, keyPath);
-            folder = path;
-            key = generated;
+            folder = decodeURIComponent(uri.slice(FILE_URI_PREFIX.length)).replace(/\/$/, "");
+            // A key left by an earlier run belongs to a service that no longer exists.
+            unlink(WALLPAPER_KEY_FILE);
             removePartials();
+            publishKey();
           } catch {
+            folder = null;
             record("wallpaper.failed", { reason: "storage setup" });
           }
         },
@@ -894,10 +916,19 @@ const createWallpaperService = (
     handle,
     // Whether `candidate` is the launcher's private key; null when no key could be stored.
     authorizes: (candidate: unknown) => (key ? samePin(key, candidate) : null),
+    // The key is published only once this service owns its port, and a new one is made every time. A program
+    // that holds the port first therefore never gets a key that works later, and the launcher finds no key to send
+    // while the port is not ours.
+    activate() {
+      owningPort = true;
+      publishKey();
+    },
     dispose() {
       dropDelivered();
       cancelDownload?.();
       stopImport("service stopped");
+      owningPort = false;
+      revokeKey();
     },
   };
 };

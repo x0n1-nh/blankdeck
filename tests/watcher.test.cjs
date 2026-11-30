@@ -23,6 +23,8 @@ function harness(options = {}) {
   const requests = [];
   const servers = [];
   const launches = [];
+  let keyActivations = 0;
+  const exitOrder = [];
   const artReplies = [];
   const held = new Set();
   const statuses = new Map([[SELF, { running: !options.cold, visible: false }]]);
@@ -145,6 +147,7 @@ function harness(options = {}) {
       };
       server.close = () => {
         server.closed = true;
+        exitOrder.push("close");
       };
       servers.push(server);
       return server;
@@ -197,7 +200,12 @@ function harness(options = {}) {
       if (name === "./wallpaper")
         return () => ({
           handle: () => false,
-          dispose() {},
+          activate() {
+            keyActivations += 1;
+          },
+          dispose() {
+            exitOrder.push("revoke");
+          },
           authorizes: (candidate) => (options.noKey ? null : candidate === SWITCH_KEY),
         });
       if (name === "os")
@@ -300,6 +308,8 @@ function harness(options = {}) {
     requests,
     servers,
     launches,
+    keyActivations: () => keyActivations,
+    exitOrder,
     statuses,
     advance,
     control,
@@ -1683,9 +1693,20 @@ test("coexistence: a busy port stops watching without throwing, and recovers whe
   h.advance(30000);
   assert.equal(listens, 2);
   assert.equal(h.launches.length, 0);
+  assert.equal(h.keyActivations(), 0, "no key while another program holds the port");
   server.emit("listening");
+  assert.equal(h.keyActivations(), 1, "the key is published once the port is owned");
   h.advance(3000);
   assert.equal(h.launches.length, 1);
+});
+
+test("on exit the launcher key is revoked before the server stops listening", () => {
+  const h = harness({ capability: false, cold: true });
+  h.api.onStart();
+  h.servers[0].emit("listening");
+  assert.equal(h.keyActivations(), 1);
+  h.api.onExit();
+  assert.deepEqual(h.exitOrder, ["revoke", "close"]);
 });
 
 test("coexistence: another server error, or one while listening, neither stops watching nor listens again", () => {

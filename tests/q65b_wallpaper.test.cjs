@@ -71,7 +71,6 @@ const setup = (options = { downloadPolicy: localPolicy({}) }, files = {}) => {
     },
   };
   const service = createWallpaperService(host, (event, data) => events.push([event, data]), options);
-  const key = fs.readFileSync(path.join(folder, "wallpaper-key"), "utf8");
   // Route requests through the same handler the loopback server uses.
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -82,7 +81,12 @@ const setup = (options = { downloadPolicy: localPolicy({}) }, files = {}) => {
     }
   });
   return new Promise((resolve) =>
-    server.listen(0, "127.0.0.1", () => resolve({ folder, events, key, service, server, port: server.address().port })),
+    server.listen(0, "127.0.0.1", () => {
+      // As in the service: the key exists once the port is owned.
+      service.activate();
+      const key = fs.readFileSync(path.join(folder, "wallpaper-key"), "utf8");
+      resolve({ folder, events, key, service, server, port: server.address().port });
+    }),
   );
 };
 // What the upload page sends.
@@ -132,6 +136,85 @@ test("the watcher's switch is authorized by the same private key", async () => {
     close(h);
   }
   assert.equal(createWallpaperService(null, () => {}).authorizes(""), null, "no stored key");
+});
+
+// The launcher sends its key to whatever listens on the service port. The key must therefore exist only while this
+// service owns that port, and each time it takes the port a new one must be made.
+const privateFolder = (files = {}) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "aerotizen-key-"));
+  Object.entries(files).forEach(([name, data]) => fs.writeFileSync(path.join(folder, name), data));
+  const host = { filesystem: { resolve: (name, done) => done({ toURI: () => "file://" + folder + "/" }) } };
+  return { folder, host, key: () => path.join(folder, "wallpaper-key") };
+};
+
+test("no key is stored until the service owns its port, and a key from an earlier run is removed", () => {
+  const p = privateFolder({ "wallpaper-key": "1".repeat(32), "wallpaper-key.part": "half" });
+  try {
+    const service = createWallpaperService(p.host, () => {});
+    assert.equal(fs.existsSync(p.key()), false, "the old key is gone and no new one exists");
+    assert.equal(fs.existsSync(p.key() + ".part"), false);
+    assert.equal(service.authorizes("1".repeat(32)), null, "no key stored");
+    service.activate();
+    const key = fs.readFileSync(p.key(), "utf8");
+    assert.match(key, /^[0-9]{32}$/);
+    assert.notEqual(key, "1".repeat(32));
+    assert.equal(fs.statSync(p.key()).mode & 0o077, 0);
+    assert.equal(service.authorizes(key), true);
+    service.dispose();
+  } finally {
+    fs.rmSync(p.folder, { recursive: true, force: true });
+  }
+});
+
+test("a key taken from a service that no longer owns the port is of no use to the next one", () => {
+  const p = privateFolder();
+  try {
+    const first = createWallpaperService(p.host, () => {});
+    first.activate();
+    const captured = fs.readFileSync(p.key(), "utf8");
+    // The service stops, or a program takes its port while it restarts, and the new service takes the port later.
+    first.dispose();
+    assert.equal(fs.existsSync(p.key()), false, "the key leaves with the service");
+    const second = createWallpaperService(p.host, () => {});
+    assert.equal(second.authorizes(captured), null, "nothing is stored while the port is not owned");
+    second.activate();
+    const current = fs.readFileSync(p.key(), "utf8");
+    assert.notEqual(current, captured);
+    assert.equal(second.authorizes(captured), false, "the captured key is refused");
+    assert.equal(second.authorizes(current), true);
+    second.dispose();
+  } finally {
+    fs.rmSync(p.folder, { recursive: true, force: true });
+  }
+});
+
+test("the key is stored when the port is owned before or after the private folder answers", () => {
+  let answer;
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "aerotizen-key-"));
+  const host = {
+    filesystem: { resolve: (name, done) => (answer = () => done({ toURI: () => "file://" + folder + "/" })) },
+  };
+  try {
+    const service = createWallpaperService(host, () => {});
+    service.activate();
+    assert.equal(fs.existsSync(path.join(folder, "wallpaper-key")), false, "the folder is not known yet");
+    answer();
+    assert.match(fs.readFileSync(path.join(folder, "wallpaper-key"), "utf8"), /^[0-9]{32}$/);
+    service.dispose();
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("the wallpaper routes refuse every request while no key exists", async () => {
+  const h = await setup();
+  try {
+    h.service.dispose();
+    const reply = await request(h.port, "GET", "/wallpaper/state?k=" + h.key);
+    assert.equal(reply.status, 503);
+  } finally {
+    close(h);
+  }
 });
 
 test("loopback routes need the private key; the key file is private and new per start", async () => {
