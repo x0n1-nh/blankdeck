@@ -17,11 +17,13 @@ accounts or update checks, and it needs no root.
 > on the Samsung Home. See [compatibility](docs/compatibility.md).
 
 ![BlankDeck Home screen in the browser demo](docs/screenshots/home.png)
-This screenshot show the minimal deck.
-
+_This screenshot show the minimal deck._
+>
+>
 ![BlankDeck Settings in the browser demo](docs/screenshots/settings.png)
-This screenshot show open settings.
-
+_This screenshot show open settings._
+>
+>
 _Browser demo on a computer with made-up apps and example icons and wallpaper, not photos of a TV._
 
 ## Make it yours
