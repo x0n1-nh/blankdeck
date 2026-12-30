@@ -13,6 +13,7 @@ up to that point, see AeroTizen's own changelogs.
 - Security, command-line tool (4.0.1): its saved pairing token, app lists and session files are private to
   your user, and an existing file is corrected the next time it is used.
 - Documented: open BlankDeck once after an update, so that its background service starts.
+- Updated the build and test tools that had known vulnerabilities. The runtime libraries are unchanged.
 
 ## 3.19.1
 

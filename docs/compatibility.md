@@ -12,7 +12,8 @@ browser. **Reported** = reported by others for AeroTizen, not checked here. **Un
 | Other years and Tizen versions |       | Unknown                         | Unknown. The interface is built for Chromium 63 and later                            |
 
 All TV results come from one set, checked by its owner. They do not show how other TVs behave. The 3.19.2 results come
-from a local build made before the release; its launcher files match the released source except for the build stamp.
+from a local build made before the release; its launcher files match the released source except for the build stamp
+and two conditions that the updated build tool writes in an equivalent shorter form.
 
 ## Checked on the TV
 
