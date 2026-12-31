@@ -34,5 +34,5 @@ No root, exploits, firmware changes or service menu changes.
   control apps on the TV. Use your own computer's address.
 - **Certificates.** Keep `~/.config/blankdeck` private. Do not share a signed package: it is signed with your own
   certificates.
-- **Development tooling.** On 2026-12-30 `npm audit` reported no known vulnerabilities, development packages included. Do
+- **Development tooling.** On 2026-12-31 `npm audit` reported no known vulnerabilities, development packages included. Do
   not expose the development server (`npm run dev`) to a network.
