@@ -53,5 +53,5 @@ and two conditions that the updated build tool writes in an equivalent shorter f
 | System                  | State                                                          |
 | ----------------------- | -------------------------------------------------------------- |
 | macOS on Apple Silicon  | Used for all development and TV installs                       |
-| Linux                   | CI configuration written; not yet run. TV installation unknown |
+| Linux                   | Automated checks pass on Ubuntu in CI. TV installation from Linux remains unverified. |
 | macOS on Intel, Windows | Unknown                                                        |
